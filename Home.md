@@ -538,3 +538,10 @@ import sys
     window = MainWindow()
     window.show()
     app.exec()
+
+***
+# DB library
+     create database library;
+     use library;
+     create table books (id_b int primary key auto_increment, title varchar(255), author varchar(255));
+     select * from books;
