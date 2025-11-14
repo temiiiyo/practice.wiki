@@ -310,3 +310,231 @@
     window = MainWindow()
     window.show()
     sys.exit(app.exec())
+
+***
+# z10
+## Создать и открыть базу данных library.db, таблицу books (id, title, author). Добавить 2 записи через QSqlQuery.
+import sys
+    import MySQLdb as mdm
+    
+    conn = mdm.connect(host = 'localhost', user='root',password = 'root', database = 'library')
+    cursor = conn.cursor()
+    
+    cursor.execute('insert into books (title, author) values ("ABC","VOLDIN"),("FROL","FROLOV")')
+    results = cursor.fetchall()
+    conn.commit()
+
+***
+# z11
+## Подключить базу library.db, отобразить таблицу books в QTableView с помощью QSqlTableModel
+
+    import sys
+    import MySQLdb as mdm
+    from PyQt6 import QtWidgets,QtCore,QtGui
+    from z_11 import Ui_MainWindow
+    
+    
+    conn = mdm.connect(host = 'localhost', user = 'root', password = 'root', database = 'library')
+    cursor = conn.cursor()
+    
+    class Main(QtWidgets.QMainWindow):
+        def __init__(self):
+            super().__init__()
+            self.ui = Ui_MainWindow()
+            self.ui.setupUi(self)
+            self.ui.pushButton.clicked.connect(self.view)
+    
+    
+        def view(self):
+            cursor.execute('select * from books')
+            results = cursor.fetchall()
+            models = QtGui.QStandardItemModel()
+            for row in results:
+                a = []
+                for item in row:
+                    a.append(QtGui.QStandardItem(str(item)))
+                models.appendRow(a)
+            self.ui.tableView.setModel(models)
+            v = self.ui.tableView.verticalHeader()
+            v.setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Stretch)
+            v.setStretchLastSection(True)
+            h = self.ui.tableView.horizontalHeader()
+            h.setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Stretch)
+            h.setStretchLastSection(True)
+    
+    if __name__ == '__main__':
+        app = QtWidgets.QApplication(sys.argv)
+        window = Main()
+        window.show()
+        sys.exit(app.exec())
+
+***
+
+# z12
+## Реализовать окно с полями title, author и кнопками «Добавить» и «Удалить» (по ID). Изменения выполняются через QSqlQuery
+    import sys
+    import MySQLdb as mdm
+    from PyQt6 import QtWidgets,QtCore,QtGui
+    from Z_12 import Ui_MainWindow
+    
+    
+    conn = mdm.connect(host = 'localhost', user = 'root', password = 'root', database = 'library')
+    cursor = conn.cursor()
+    
+    class Main(QtWidgets.QMainWindow):
+        def __init__(self):
+            super().__init__()
+            self.ui = Ui_MainWindow()
+            self.ui.setupUi(self)
+            self.ui.pushButton_2.clicked.connect(self.dell)
+            self.ui.pushButton.clicked.connect(self.add)
+    
+        def add(self):
+            a_author = self.ui.lineEdit.text().strip()
+            a_title = self.ui.lineEdit_2.text().strip()
+            cursor.execute('insert into books (author,title) values (%s,%s)',(a_author,a_title))
+            cursor.fetchall()
+            conn.commit()
+    
+        def dell(self):
+            d_id = self.ui.lineEdit_3.text().strip()
+            cursor.execute('delete from books where id_b = %s',(d_id))
+            cursor.fetchall()
+            conn.commit()
+    
+    if __name__ == '__main__':
+        app = QtWidgets.QApplication(sys.argv)
+        window = Main()
+        window.show()
+        sys.exit(app.exec())
+***
+# z13
+## Реализовать окно с кнопкой «Запуск» и меткой. Поток считает от 1 до 10, обновляя метку каждую секунду
+    import sys
+    import time
+    from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QPushButton, QLabel
+    from PyQt6.QtCore import QThread, pyqtSignal
+    
+    class CounterThread(QThread):
+        update_signal = pyqtSignal(int)
+    
+        def run(self):
+            for i in range(1, 11):
+                self.update_signal.emit(i)
+                time.sleep(1)
+    
+    class MainWindow(QWidget):
+        def __init__(self):
+            super().__init__()
+            self.setWindowTitle("Пример с QThread")
+            self.resize(300, 100)
+    
+            self.layout = QVBoxLayout()
+    
+            self.label = QLabel("Запуск")
+            self.layout.addWidget(self.label)
+    
+            self.button = QPushButton("Запуск")
+            self.layout.addWidget(self.button)
+    
+            self.setLayout(self.layout)
+    
+            self.thread = None
+    
+            self.button.clicked.connect(self.start_thread)
+    
+        def start_thread(self):
+            self.thread = CounterThread()
+            self.thread.update_signal.connect(self.update_label)
+            self.thread.finished.connect(self.thread.deleteLater)
+            self.thread.start()
+    
+        def update_label(self, value):
+            self.label.setText(f"Счёт: {value}")
+    
+    if __name__ == "__main__":
+        app = QApplication(sys.argv)
+        window = MainWindow()
+        window.show()
+        sys.exit(app.exec())
+
+***
+# z14
+## Создать поток, который выполняет длительную задачу (например, счётчик с задержкой). По завершении поток посылает сигнал, обновляющий метку «Готово».
+    from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QPushButton, QLabel
+    from PyQt6.QtCore import QThread, pyqtSignal
+    import time
+    
+    class Worker(QThread):
+        # Создаем сигнал, который будет посылать сообщение о завершении
+        finished_signal = pyqtSignal()
+    
+        def run(self):
+            # Длительная задача: счет с задержкой
+            for i in range(5):
+                print(f"Считаю: {i}")
+                time.sleep(1)  # задержка 1 секунда
+            # После завершения работы посылаем сигнал
+            self.finished_signal.emit()
+    
+    class MainWindow(QWidget):
+        def __init__(self):
+            super().__init__()
+            self.setWindowTitle("Поток с сигналом")
+            self.layout = QVBoxLayout()
+    
+            self.button = QPushButton("Запустить задачу")
+            self.label = QLabel("Готово")
+    
+            self.layout.addWidget(self.button)
+            self.layout.addWidget(self.label)
+            self.setLayout(self.layout)
+    
+            self.button.clicked.connect(self.start_long_task)
+    
+            self.worker = Worker()
+            self.worker.finished_signal.connect(self.task_finished)
+    
+        def start_long_task(self):
+            self.label.setText("Выполняется...")
+            self.worker.start()
+    
+        def task_finished(self):
+            self.label.setText("Готово!")
+    
+    app = QApplication([])
+    window = MainWindow()
+    window.show()
+    app.exec()
+
+***
+# z15
+## Создать окно с меткой. При клике мыши на окне метка должна показывать координаты клика
+    from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QVBoxLayout
+    from PyQt6.QtCore import Qt
+    
+    class MainWindow(QWidget):
+        def __init__(self):
+            super().__init__()
+            self.setWindowTitle("Координаты клика")
+            self.resize(400, 300)
+    
+            self.layout = QVBoxLayout()
+    
+            self.label = QLabel("Кликните по окну")
+            self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    
+            self.layout.addWidget(self.label)
+            self.setLayout(self.layout)
+    
+        def mousePressEvent(self, event):
+            # Получение координат клика
+            x = event.position().x()
+            y = event.position().y()
+            # Обновление текста метки
+            self.label.setText(f"координаты клика: ({x:.0f}, {y:.0f})")
+    
+    app = QApplication([])
+    window = MainWindow()
+    window.show()
+    app.exec()
